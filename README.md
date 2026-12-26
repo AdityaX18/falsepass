@@ -23,13 +23,24 @@ Judge and reader are the same model (LFM2.5-VL-450M) with the same 240 training 
 2. **Is a VLM needed at all?** For wrong text, no. Tesseract plus an exact string check caught 81 of 83 wrong-text screens with no training. It missed 81 of 82 wrong checkbox, toggle, step, radio and button states, because the words on both screens are the same.
 3. **Reader.** So OCR checks the words. The VLM only reports what each control shows, and it is never told what was expected. Plain code compares and decides. A reply that names no valid state counts as a FAIL.
 
+## Round 2: teaching it a new control type
+
+Round 1 had never seen radio buttons or action buttons and read them at about chance (radios 61 of 110, buttons 52 of 110). Adding 160 synthetic pairs with those controls and retraining fixed that, including on ERP modules and themes held out of training (55 broken, 55 good, all with radios and buttons on screen):
+
+| System | Broken screens wrongly passed | Good screens wrongly failed | Controls read correctly |
+|---|---|---|---|
+| OCR + reader, round 1 | 7/55 (13%) | 39/55 (71%) | 227/330 (69%) |
+| **OCR + reader, round 2** | **0/55** (95% interval 0 to 6.5%) | 2/55 (3.6%) | **327/330 (99%)** |
+
+It was not free. On the first test above, round 2 still wrongly passes 3 of 55 but wrongly fails 7 good screens instead of 3 (paired p = 0.2, so this may be noise). All four test sets are in [`results/table_round2.md`](results/table_round2.md).
+
 ## Why the test is hard to cheat
 
 Screens come in twins that differ in exactly one thing and share one prompt, so ignoring the image scores 50%. Half the screens carry a green "Saved successfully" banner, on good and broken twins alike. The prompt always says the agent reported success.
 
 ## Limits
 
-- **It does not handle control types it was not trained on.** Radio buttons and action buttons were held out. It read radios right 61 of 110 times and buttons 52 of 110, about chance. With those on screen the full system failed 44 of 55 good screens. New control types need training examples.
+- **It cannot read a control type it was never trained on.** Round 1 read radios and buttons at about chance. Each new type needs examples (see round 2).
 - Screens are synthetic and simple. Nothing here was measured on Oracle, Workday or SAP.
 - The test sets are small (110 screens each); read the intervals. The judge might improve with a larger training budget.
 - Where the page's DOM is available, read the state from it. This is for when only pixels are available (Citrix, remote desktops, canvas apps).
@@ -43,11 +54,13 @@ Screens come in twins that differ in exactly one thing and share one prompt, so 
 ```bash
 pip install torch transformers peft pillow playwright pytest     # plus Tesseract and ImageMagick for the OCR baseline
 python -m pytest -q
-./run_cpu.sh                          # trains both adapters and scores everything; about 75 minutes on 2 CPU cores
-python -m falsepass.hybrid            # prints the tables from results/
+./run_cpu.sh                          # round 1: trains both adapters and scores them; about 75 minutes on 2 CPU cores
+./run_round2.sh                       # round 2: adds the radio and button pairs
+python -m falsepass.hybrid            # prints the round 1 tables from results/
+python -m falsepass.round2            # prints the round 2 tables
 ```
 
-`train_t4.ipynb` runs a larger version on a free T4 (not yet run). The zip carries all the test screens; `python -m falsepass.build` redraws the screens; fonts differ between machines, so use the supplied `data/` to compare numbers.
+`train_t4.ipynb` runs a larger version on a free T4 (not yet run). `python -m falsepass.build` redraws the screens; fonts differ between machines, so use the supplied `data/` to compare numbers.
 
 | File | What it does |
 |---|---|

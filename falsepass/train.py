@@ -32,10 +32,12 @@ def targets(m, start):
 
 def main():
     a = argparse.ArgumentParser(); a.add_argument("--model", required=True); a.add_argument("--out", required=True); a.add_argument("--data", default="data")
-    a.add_argument("--pairs", type=int, default=700); a.add_argument("--epochs", type=int, default=1); a.add_argument("--bs", type=int, default=4)
+    a.add_argument("--pairs", type=int, default=700); a.add_argument("--controls", type=int, default=0, help="extra radio/button pairs"); a.add_argument("--epochs", type=int, default=1); a.add_argument("--bs", type=int, default=4)
     a.add_argument("--lr", type=float, default=2e-4); a.add_argument("--r", type=int, default=16); a.add_argument("--max-steps", type=int); a.add_argument("--mode", choices=["read", "judge"], default="read"); a.add_argument("--ckpt", action="store_true"); a.add_argument("--accum", type=int, default=1); a.add_argument("--from-layer", type=int, default=0); a.add_argument("--seed", type=int, default=0)
     a = a.parse_args(); torch.manual_seed(a.seed); rng = random.Random(a.seed); root = pathlib.Path(a.data)
     rows = [json.loads(l) for l in open(root / "train.jsonl")]; pairs = [rows[i:i + 2] for i in range(0, 2 * a.pairs, 2)]
+    if a.controls:
+        extra = [json.loads(l) for l in open(root / "train_controls.jsonl")]; pairs += [extra[i:i + 2] for i in range(0, 2 * a.controls, 2)]
     proc, m, dev = load(a.model)
     cfg = LoraConfig(r=a.r, lora_alpha=2 * a.r, lora_dropout=0.0, target_modules=targets(m, a.from_layer))
     if a.ckpt: m.gradient_checkpointing_enable(gradient_checkpointing_kwargs=dict(use_reentrant=False)); m.train()

@@ -9,6 +9,9 @@ SPLITS = {  # name: (pairs, modules, defects, themes, seed)
     "test_seen": (150, S.SEEN_MODULES, S.SEEN_DEFECTS, S.SEEN_THEMES, 3),
     "test_new_screens": (150, S.UNSEEN_MODULES, S.SEEN_DEFECTS, S.UNSEEN_THEMES, 4),
     "test_new_defects": (150, S.SEEN_MODULES, S.UNSEEN_DEFECTS, S.SEEN_THEMES, 5),
+    # second round: radio and button examples, and a test of them on unseen modules and themes
+    "train_controls": (160, S.SEEN_MODULES, ["radio", "button"], S.SEEN_THEMES, 6),
+    "test_controls_new_screens": (55, S.UNSEEN_MODULES, S.UNSEEN_DEFECTS, S.UNSEEN_THEMES, 7),
 }
 
 def main(out="data"):

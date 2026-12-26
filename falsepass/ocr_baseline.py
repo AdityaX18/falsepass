@@ -5,8 +5,8 @@ from concurrent.futures import ThreadPoolExecutor
 
 def norm(s): return re.sub(r"\s+", "", s).lower()
 
-def main(limit=None):
-    for sp in ("test_seen", "test_new_screens", "test_new_defects"):
+def main(limit=None, splits=("test_seen", "test_new_screens", "test_new_defects", "test_controls_new_screens")):
+    for sp in splits:
         rows = [json.loads(l) for l in open(f"data/{sp}.jsonl")][:limit]
         def one(r):
             t = norm(subprocess.run(["sh", "-c", f"convert data/{r['image']} -resize 300% png:- | tesseract - - --psm 11 2>/dev/null"], capture_output=True, text=True).stdout)
